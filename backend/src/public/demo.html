@@ -1,0 +1,179 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>PrivaKYC Backend Demo</title>
+  <style>
+    body{font-family:Inter,Segoe UI,Arial;margin:20px;background:#f7fafc}
+    .btn{padding:8px 12px;border-radius:6px;border:1px solid #cbd5e1;background:#fff;margin-right:8px;cursor:pointer}
+    .btn-primary{background:#2563eb;color:#fff;border:none}
+    pre{background:#0f172a;color:#e6eef8;padding:12px;border-radius:6px;overflow:auto}
+    label{display:block;margin-top:10px}
+  </style>
+</head>
+<body>
+  <h2>PrivaKYC Backend Demo</h2>
+  <p>Clickable testing UI for the backend APIs. Server must be running at <strong>/</strong>.</p>
+
+  <div>
+    <button class="btn" id="healthBtn">Health</button>
+    <button class="btn" id="apiBtn">API Root</button>
+    <button class="btn" id="routesBtn">List Routes</button>
+  </div>
+
+  <hr />
+
+  <h3>Register Demo Token</h3>
+  <label>Token ID: <input id="regTokenId" value="EVAL-DEMO-" style="width:320px"></label>
+  <label>Aadhaar (test only — do NOT paste real Aadhaar): <input id="aadhaar" placeholder="123412341234" style="width:320px"></label>
+  <button class="btn btn-primary" id="registerBtn">Register (demo)</button>
+  <div style="margin-top:8px">
+    <label>OTP Code: <input id="otpCode" placeholder="123456" style="width:140px"></label>
+    <button class="btn" id="requestOtpBtn">Request OTP (sandbox)</button>
+    <button class="btn" id="verifyOtpBtn">Verify OTP</button>
+  </div>
+
+  <h3>Lookup Transaction</h3>
+  <label>TxId: <input id="txId" style="width:420px"></label>
+  <button class="btn" id="lookupBtn">Lookup</button>
+
+  <h3>Revoke Token</h3>
+  <label>Token ID: <input id="revokeTokenId" style="width:320px"></label>
+  <button class="btn" id="revokeBtn">Revoke (demo)</button>
+
+  <h3>Response</h3>
+  <pre id="out">Ready.</pre>
+
+  <h3>Liveness (sandbox)</h3>
+  <label>Use Aadhaar (test): <input id="liveAadhaar" placeholder="123412341234" style="width:240px"></label>
+  <div style="margin-top:6px">
+    <button class="btn" id="requestLiveBtn">Request Liveness</button>
+    <input id="selfieFile" type="file" accept="image/*" style="margin-left:8px">
+    <button class="btn" id="verifyLiveBtn">Verify Selfie</button>
+  </div>
+
+<script>
+const out = id => document.getElementById('out');
+const setOut = v => out().textContent = v;
+function show(obj){ out().textContent = typeof obj === 'string' ? obj : JSON.stringify(obj,null,2); }
+
+// buttons
+document.getElementById('healthBtn').addEventListener('click', async ()=>{
+  try{ const r = await fetch('/'); show(await r.text()); }catch(e){ show(e.message) }
+});
+
+document.getElementById('apiBtn').addEventListener('click', async ()=>{
+  try{ const r = await fetch('/api'); show(await r.json()); }catch(e){ show(e.message) }
+});
+
+document.getElementById('routesBtn').addEventListener('click', async ()=>{
+  try{ const r = await fetch('/api/_routes'); show(await r.json()); }catch(e){ show(e.message) }
+});
+
+// register
+const tokenIdInput = document.getElementById('regTokenId');
+if(tokenIdInput.value.endsWith('-')) tokenIdInput.value += Date.now();
+
+document.getElementById('registerBtn').addEventListener('click', async ()=>{
+  const tokenId = document.getElementById('regTokenId').value || ('EVAL-DEMO-'+Date.now());
+  try{
+    // compute SHA-256 of Aadhaar if provided (client-side) and send only the hash
+    const aadhaarVal = document.getElementById('aadhaar').value.trim();
+    let proof = { over18: true };
+    if(aadhaarVal){
+      const buf = new TextEncoder().encode(aadhaarVal);
+      const hashBuf = await crypto.subtle.digest('SHA-256', buf);
+      const hashArray = Array.from(new Uint8Array(hashBuf));
+      const aadhaarHash = hashArray.map(b=>b.toString(16).padStart(2,'0')).join('');
+      proof.aadhaarHash = aadhaarHash;
+    }
+    const r = await fetch('/api/algorand/register-token',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({tokenId,proof})});
+    const j = await r.json(); show(j);
+    // populate fields for convenience
+    if(j?.txId) document.getElementById('txId').value = j.txId;
+    if(j?.tokenId) document.getElementById('revokeTokenId').value = j.tokenId;
+  }catch(e){ show(e.message) }
+});
+
+// request OTP
+document.getElementById('requestOtpBtn').addEventListener('click', async ()=>{
+  const aad = document.getElementById('aadhaar').value.trim(); if(!aad){ show('Enter aadhaar (test)'); return; }
+  try{
+    const buf = new TextEncoder().encode(aad);
+    const hashBuf = await crypto.subtle.digest('SHA-256', buf);
+    const hashArray = Array.from(new Uint8Array(hashBuf));
+    const aadhaarHash = hashArray.map(b=>b.toString(16).padStart(2,'0')).join('');
+    const r = await fetch('/api/sandbox/request-otp',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({aadhaarHash})});
+    const j = await r.json(); show(j);
+  }catch(e){ show(e.message) }
+});
+
+// liveness: request
+document.getElementById('requestLiveBtn').addEventListener('click', async ()=>{
+  const aad = document.getElementById('liveAadhaar').value.trim(); if(!aad){ show('Enter aadhaar (test)'); return; }
+  try{
+    const buf = new TextEncoder().encode(aad);
+    const hashBuf = await crypto.subtle.digest('SHA-256', buf);
+    const hashArray = Array.from(new Uint8Array(hashBuf));
+    const aadhaarHash = hashArray.map(b=>b.toString(16).padStart(2,'0')).join('');
+    const r = await fetch('/api/sandbox/liveness/request',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({aadhaarHash})});
+    const j = await r.json(); show(j);
+    if(j?.challenge) document.getElementById('out').dataset.challenge = j.challenge;
+    if(j?.aadhaarHash) document.getElementById('out').dataset.aadhaarHash = j.aadhaarHash;
+  }catch(e){ show(e.message) }
+});
+
+// liveness: verify
+document.getElementById('verifyLiveBtn').addEventListener('click', async ()=>{
+  const aad = document.getElementById('liveAadhaar').value.trim(); const f = document.getElementById('selfieFile').files[0];
+  if(!aad || !f){ show('Enter aadhaar and select a selfie file'); return; }
+  try{
+    const reader = new FileReader();
+    reader.onload = async ()=>{
+      const dataUrl = reader.result; // data:<mime>;base64,AAAA
+      const base64 = dataUrl.split(',')[1];
+      // Use the aadhaarHash tied to the request to prevent swapping Aadhaar values between request and verify
+      const storedHash = document.getElementById('out').dataset.aadhaarHash;
+      if(!storedHash){ show('No liveness request found for this session (request first)'); return; }
+      // Optional: compare current Aadhaar input to storedHash and warn if mismatch
+      const buf = new TextEncoder().encode(aad);
+      const hashBuf = await crypto.subtle.digest('SHA-256', buf);
+      const hashArray = Array.from(new Uint8Array(hashBuf));
+      const recomputed = hashArray.map(b=>b.toString(16).padStart(2,'0')).join('');
+      if(recomputed !== storedHash){ show('Aadhaar value changed since challenge. Use the same Aadhaar used for the request.'); return; }
+      const challenge = document.getElementById('out').dataset.challenge;
+      const r = await fetch('/api/sandbox/liveness/verify',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({aadhaar: aad, aadhaarHash: storedHash,challenge,selfieBase64:base64})});
+      const j = await r.json(); show(j);
+    };
+    reader.readAsDataURL(f);
+  }catch(e){ show(e.message) }
+});
+
+// verify OTP
+document.getElementById('verifyOtpBtn').addEventListener('click', async ()=>{
+  const aad = document.getElementById('aadhaar').value.trim(); const code = document.getElementById('otpCode').value.trim(); if(!aad||!code){ show('Enter aadhaar and code'); return; }
+  try{
+    const buf = new TextEncoder().encode(aad);
+    const hashBuf = await crypto.subtle.digest('SHA-256', buf);
+    const hashArray = Array.from(new Uint8Array(hashBuf));
+    const aadhaarHash = hashArray.map(b=>b.toString(16).padStart(2,'0')).join('');
+    const r = await fetch('/api/sandbox/verify-otp',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({aadhaarHash,code})});
+    const j = await r.json(); show(j);
+  }catch(e){ show(e.message) }
+});
+
+// lookup
+document.getElementById('lookupBtn').addEventListener('click', async ()=>{
+  const tx = document.getElementById('txId').value.trim(); if(!tx){ show('Enter txId'); return; }
+  try{ const r = await fetch('/api/algorand/tx/'+encodeURIComponent(tx)); const j = await r.json(); show(j); }catch(e){ show(e.message) }
+});
+
+// revoke
+document.getElementById('revokeBtn').addEventListener('click', async ()=>{
+  const tokenId = document.getElementById('revokeTokenId').value.trim(); if(!tokenId){ show('Enter tokenId'); return; }
+  try{ const r = await fetch('/api/algorand/revoke-token',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({tokenId})}); const j = await r.json(); show(j); }catch(e){ show(e.message) }
+});
+</script>
+</body>
+</html>

@@ -37,6 +37,11 @@ router.post('/verify', upload.single('audio'), async (req, res, next) => {
       return res.status(400).json({ success: false, message: 'userId is required' });
     }
 
+    // Verbose logging for debugging failing verify cases
+    try {
+      console.log(`[voice.verify.request] userId=${userId} fallbackTranscriptLen=${fallbackTranscript?fallbackTranscript.length:0} audioBase64Len=${audioBase64?audioBase64.length:0} filePresent=${file?true:false} fileSize=${file && file.size?file.size:file && file?.buffer ? file.buffer.length : 0}`);
+    } catch (e) { console.warn('Logging failure', e); }
+
     let audioBuffer = null;
     let mimetype = 'audio/webm';
 
@@ -52,6 +57,11 @@ router.post('/verify', upload.single('audio'), async (req, res, next) => {
     }
 
     const result = await verifyVoiceAudio(userId, audioBuffer, mimetype, fallbackTranscript);
+
+    try {
+      console.log(`[voice.verify.result] userId=${userId} verified=${result.verified} riskScore=${result.riskScore} transcriptLen=${result.transcript?result.transcript.length:0}`);
+      if (result.transcript) console.log(`[voice.verify.transcript] ${result.transcript.slice(0,200)}`);
+    } catch (e) { console.warn('Result logging failed', e); }
 
     res.status(200).json({
       success: true,

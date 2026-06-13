@@ -11,7 +11,7 @@ import RevocationModal from '../components/RevocationModal';
 export default function DashboardPage() {
   const location = useLocation();
   const { status, message, bindDevice } = useWebAuthn();
-  const { address, status: walletStatus, message: walletMessage, providerDetected, connectWallet, disconnectWallet, signTransaction } = useParaWallet();
+  const { address, status: walletStatus, message: walletMessage, providerDetected, connectorUri, connectWallet, disconnectWallet, signTransaction } = useParaWallet();
   const fileInputRef = useRef(null);
   const callbackHandledRef = useRef(false);
   const [fileName, setFileName] = useState('');
@@ -865,6 +865,18 @@ export default function DashboardPage() {
                   <p className="mt-2 break-all text-slate-700">
                     Connected: <span className="font-mono text-xs bg-slate-100 px-2 py-1 rounded">{address.slice(0, 12)}...{address.slice(-8)}</span>
                   </p>
+                )}
+                {connectorUri && (
+                  <div className="mt-3">
+                    <p className="text-sm text-slate-600">Scan this QR with Pera Wallet if the deep-link did not open automatically.</p>
+                    <img
+                      alt="Pera WalletConnect QR"
+                      src={`https://api.qrserver.com/v1/create-qr-code/?size=220x220&data=${encodeURIComponent(connectorUri)}`}
+                      width={220}
+                      height={220}
+                    />
+                    <p className="mt-2 text-xs text-slate-500 break-all">{connectorUri}</p>
+                  </div>
                 )}
                 {address && (
                   <button

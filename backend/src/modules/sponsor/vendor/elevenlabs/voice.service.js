@@ -117,13 +117,14 @@ class VoiceVerificationService {
     /**
      * Fallback local transcription for evaluation safety.
      * If the frontend provides a browser-recognized transcript, use it.
-     * Otherwise, simulate a perfect match.
+     * Otherwise, return an empty transcript (do not simulate a perfect match).
      */
     static localSpeechToTextEval(expectedChallenge, fallbackTranscript) {
         if (fallbackTranscript && fallbackTranscript.trim() !== '') {
             return fallbackTranscript;
         }
-        return `I am verifying my identity. My challenge code is ${expectedChallenge}.`;
+        // Do not fabricate transcripts in demo mode — return empty to force real audio verification
+        return '';
     }
 }
 

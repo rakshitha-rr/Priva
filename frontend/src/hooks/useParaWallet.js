@@ -17,6 +17,7 @@ export function useParaWallet() {
   const [status, setStatus] = useState('idle');
   const [message, setMessage] = useState('Connect Para wallet to sign transactions and proofs.');
   const [providerDetected, setProviderDetected] = useState(false);
+  const [connectorUri, setConnectorUri] = useState('');
 
   useEffect(() => {
     if (typeof window === 'undefined') {
@@ -27,6 +28,14 @@ export function useParaWallet() {
     walletRef.current = peraWallet;
     setProviderDetected(true);
     setMessage('Para Wallet Connect is available. Connect to continue.');
+    // expose any existing connector URI for QR scanning/debug
+    try {
+      const maybeUri = peraWallet.connector?.uri || '';
+      setConnectorUri(maybeUri);
+      if (typeof window !== 'undefined') window.__PERA_WALLET_CONNECT_URI = maybeUri;
+    } catch (e) {
+      // ignore
+    }
 
     const reconnectSession = async () => {
       try {
@@ -65,6 +74,13 @@ export function useParaWallet() {
 
     try {
       const accounts = await walletRef.current.connect();
+      try {
+        const uri = walletRef.current.connector?.uri || '';
+        setConnectorUri(uri);
+        if (typeof window !== 'undefined') window.__PERA_WALLET_CONNECT_URI = uri;
+      } catch (e) {
+        // ignore
+      }
       const account = Array.isArray(accounts) ? accounts[0] : accounts;
 
       if (!account) {
@@ -128,6 +144,7 @@ export function useParaWallet() {
     status,
     message,
     providerDetected,
+    connectorUri,
     connectWallet,
     disconnectWallet,
     signTransaction,

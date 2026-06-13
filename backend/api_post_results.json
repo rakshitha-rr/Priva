@@ -1,0 +1,22 @@
+{
+    "voiceChallenge":  {
+                           "error":  "The remote server returned an error: (404) Not Found.",
+                           "success":  false
+                       },
+    "zk":  {
+               "error":  "The remote server returned an error: (404) Not Found.",
+               "success":  false
+           },
+    "ekycInitiate":  {
+                         "error":  "The remote server returned an error: (404) Not Found.",
+                         "success":  false
+                     },
+    "webauthnOptions":  {
+                            "error":  "The remote server returned an error: (404) Not Found.",
+                            "success":  false
+                        },
+    "uploadXml":  {
+                      "error":  "A parameter cannot be found that matches parameter name \u0027Form\u0027.",
+                      "success":  false
+                  }
+}

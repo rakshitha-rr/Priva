@@ -1,0 +1,16 @@
+# Render service manifest for PrivaKYC backend
+# Fill `repo` and `branch` values or let Render use GitHub integration
+services:
+  - type: web
+    name: privakyc-backend
+    env: node
+    plan: starter
+    repo: "<github-username>/<repo>"
+    branch: main
+    buildCommand: "npm ci"
+    startCommand: "node src/app.js"
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: PORT
+        value: "4173"

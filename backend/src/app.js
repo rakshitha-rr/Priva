@@ -1,4 +1,5 @@
 const express = require('express');
+const path = require('path');
 const helmet = require('helmet');
 const cors = require('cors');
 const rateLimit = require('express-rate-limit');
@@ -47,6 +48,13 @@ const apiLimiter = rateLimit({
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 
+// Serve demo static UI (simple clickable web for evaluation)
+app.use('/demo', express.static(path.join(__dirname, 'public')));
+// ensure /demo serves demo.html directly
+app.get('/demo', (req, res) => {
+  res.sendFile(path.join(__dirname, 'public', 'demo.html'));
+});
+
 // Logging
 if (process.env.NODE_ENV === 'development') {
   app.use(morgan('dev'));
@@ -71,6 +79,11 @@ const sponsorRoutes = require('./modules/sponsor/vendor/sponsor.routes');
 
 app.get('/api', (req, res) => {
   res.status(200).json({ success: true, message: 'PrivaKYC API v1.0 Live' });
+});
+
+// Simple test route for health and deployment checks
+app.get('/api/test', (req, res) => {
+  res.status(200).json({ success: true, message: 'PrivaKYC backend test OK', env: process.env.NODE_ENV || 'unset' });
 });
 
 app.use('/api', kycRoutes);
@@ -123,9 +136,10 @@ app.use((err, req, res, next) => {
   });
 });
 
-const PORT = process.env.PORT || 5000;
+const PORT = process.env.PORT || 4173;
 app.listen(PORT, () => {
-    console.log(`Server running in ${process.env.NODE_ENV} mode on port ${PORT}`);
+  console.log(`Server running in ${process.env.NODE_ENV || 'development'} mode on port ${PORT}`);
+  console.log(`Demo UI: http://<your-ip>:${PORT}/demo`);
 });
 
 module.exports = app;
